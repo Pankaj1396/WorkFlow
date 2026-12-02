@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 
 import connectDB from "./config/db.js";
 import healthRoutes from "./routes/healthRoutes.js";
+import projectRoutes from "./routes/projectRoutes.js";
 
 // Load environment variables
 dotenv.config();
@@ -22,6 +23,7 @@ app.use(express.json());
 
 // API Routes
 app.use("/api/health", healthRoutes);
+app.use("/api/projects", projectRoutes);
 
 // Start application
 const startServer = async () => {

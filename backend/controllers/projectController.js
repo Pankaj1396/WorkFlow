@@ -1,0 +1,187 @@
+import mongoose from "mongoose";
+import Project from "../models/Project.js";
+import User from "../models/User.js";
+import Task from "../models/Task.js";
+
+//Create New Project
+export const createProject = async (req, res) => {
+  const { name, description, ownerId } = req.body;
+  if (!name || !ownerId) {
+    return res.status(400).json({
+      success: false,
+      message: "Project name and ownerId are required",
+    });
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(ownerId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid owner ID",
+    });
+  }
+
+  const userExists = await User.findById(ownerId);
+
+  if (!userExists) {
+    return res.status(404).json({
+      success: false,
+      message: "Project owner not found",
+    });
+  }
+
+  const project = await Project.create({
+    name,
+    description,
+    owner: ownerId,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: "Project created successfully",
+    data: project,
+  });
+};
+
+//Get All Projects
+export const getAllProjects = async (req, res) => {
+  const { ownerId } = req.query;
+  
+  if (!ownerId || !mongoose.Types.ObjectId.isValid(ownerId)) {
+    return res.status(400).json({
+      success: false,
+      message: "A valid ownerId is required",
+    });
+  }
+
+  const projects = await Project.find({ owner: ownerId })
+    .populate("owner", "name email")
+    .populate("members", "name email")
+    .sort({ createdAt: -1 });
+
+  res.status(200).json({
+    success: true,
+    count: projects.length,
+    data: projects,
+  });
+};
+
+//Get Single Project
+export const getProjectById = async (req, res) => {
+  const { id } = req.params;
+  const { ownerId } = req.query;
+
+  if (
+    !mongoose.Types.ObjectId.isValid(id) ||
+    !ownerId ||
+    !mongoose.Types.ObjectId.isValid(ownerId)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Valid project ID and ownerId are required",
+    });
+  }
+
+  const project = await Project.findOne({
+    _id: id,
+    owner: ownerId,
+  })
+    .populate("owner", "name email")
+    .populate("members", "name email");
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      message: "Project not found",
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    data: project,
+  });
+};
+
+// Update Project By Id
+export const updateProject = async (req, res) => {
+  const { id } = req.params;
+  const { ownerId, name, description, status } = req.body;
+
+  if (
+    !mongoose.Types.ObjectId.isValid(id) ||
+    !ownerId ||
+    !mongoose.Types.ObjectId.isValid(ownerId)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Valid project ID and ownerId are required",
+    });
+  }
+
+  const updates = {};
+
+  if (name !== undefined) updates.name = name;
+  if (description !== undefined) updates.description = description;
+  if (status !== undefined) updates.status = status;
+
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide at least one field to update",
+    });
+  }
+
+  const project = await Project.findOneAndUpdate(
+    { _id: id, owner: ownerId },
+    { $set: updates },
+    { new: true, runValidators: true },
+  );
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      message: "Project not found",
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    message: "Project updated successfully",
+    data: project,
+  });
+};
+
+// Delete Project By Id
+export const deleteProject = async (req, res) => {
+  const { id } = req.params;
+  const { ownerId } = req.query;
+
+  if (
+    !mongoose.Types.ObjectId.isValid(id) ||
+    !ownerId ||
+    !mongoose.Types.ObjectId.isValid(ownerId)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Valid project ID and ownerId are required",
+    });
+  }
+
+  const project = await Project.findOneAndDelete({
+    _id: id,
+    owner: ownerId,
+  });
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      message: "Project not found",
+    });
+  }
+
+  await Task.deleteMany({ project: project._id });
+
+  res.status(200).json({
+    success: true,
+    message: "Project deleted successfully",
+  });
+};
