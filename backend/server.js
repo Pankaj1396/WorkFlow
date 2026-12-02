@@ -2,6 +2,9 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
+import connectDB from "./config/db.js";
+import healthRoutes from "./routes/healthRoutes.js";
+
 // Load environment variables
 dotenv.config();
 
@@ -11,24 +14,30 @@ const app = express();
 // Middleware
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: process.env.CLIENT_URL,
   }),
 );
 
 app.use(express.json());
 
-// Health check API
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "WorkFlow backend is running!",
-  });
-});
+// API Routes
+app.use("/api/health", healthRoutes);
 
-// Server configuration
-const PORT = process.env.PORT || 5000;
+// Start application
+const startServer = async () => {
+  try {
+    // Connect database first
+    await connectDB();
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+    const PORT = process.env.PORT || 5000;
+
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
