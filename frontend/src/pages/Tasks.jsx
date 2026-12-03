@@ -42,7 +42,7 @@ const Tasks = () => {
         setLoadingProjects(true);
         setError("");
 
-        const response = await getProjects();
+        const response = await getAllProjects();
         const projectList = response.data || [];
 
         setProjects(projectList);
@@ -132,16 +132,21 @@ const Tasks = () => {
 
   // Create or update task
   const handleSubmit = async (formData) => {
+    console.log("check1", submitting);
+
     try {
       setSubmitting(true);
       setError("");
-
+      console.log("check2", submitting);
       if (selectedTask) {
-        await updateTask(selectedTask._id, formData);
+        console.log("check3", submitting);
+        await updateTaskById(selectedTask._id, formData);
       } else {
+        console.log("check4", submitting);
         await createTask(selectedProjectId, formData);
       }
 
+      console.log("check5", submitting);
       setIsModalOpen(false);
       setSelectedTask(null);
 
@@ -149,8 +154,10 @@ const Tasks = () => {
       setRefreshKey((prev) => prev + 1);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to save task.");
+      console.log("check6", submitting);
     } finally {
       setSubmitting(false);
+      console.log("check7", submitting);
     }
   };
 
