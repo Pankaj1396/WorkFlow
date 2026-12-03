@@ -28,8 +28,10 @@ const isProjectMember = async (project, userId) => {
 export const createTask = async (req, res) => {
   const { projectId } = req.params;
 
-  const { ownerId, title, description, assignedTo, status, priority, dueDate } =
+  const { title, description, assignedTo, status, priority, dueDate } =
     req.body;
+
+  const ownerId = req?.user?.id;
 
   if (!isValidId(projectId) || !ownerId || !isValidId(ownerId)) {
     return res.status(400).json({
@@ -93,7 +95,7 @@ export const createTask = async (req, res) => {
 //Get all task from project
 export const getProjectAllTasks = async (req, res) => {
   const { projectId } = req.params;
-  const { ownerId } = req.query;
+  const ownerId = req?.user?.id;
 
   if (!isValidId(projectId) || !ownerId || !isValidId(ownerId)) {
     return res.status(400).json({
@@ -126,7 +128,7 @@ export const getProjectAllTasks = async (req, res) => {
 //Get one task from project
 export const getTaskById = async (req, res) => {
   const { id } = req.params;
-  const { ownerId } = req.query;
+  const ownerId = req?.user?.id;
 
   if (!isValidId(id) || !ownerId || !isValidId(ownerId)) {
     return res.status(400).json({
@@ -156,8 +158,9 @@ export const getTaskById = async (req, res) => {
 ///Update task by Id
 export const updateTaskById = async (req, res) => {
   const { id } = req.params;
-  const { ownerId, title, description, assignedTo, status, priority, dueDate } =
+  const { title, description, assignedTo, status, priority, dueDate } =
     req.body;
+  const ownerId = req?.user?.id;
 
   if (!isValidId(id) || !ownerId || !isValidId(ownerId)) {
     return res.status(400).json({
@@ -226,7 +229,7 @@ export const updateTaskById = async (req, res) => {
 //Delete task by Id
 export const deleteTaskById = async (req, res) => {
   const { id } = req.params;
-  const { ownerId } = req.query;
+  const ownerId = req?.user?.id;
 
   if (!isValidId(id) || !ownerId || !isValidId(ownerId)) {
     return res.status(400).json({

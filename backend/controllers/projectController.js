@@ -5,11 +5,13 @@ import Task from "../models/Task.js";
 
 //Create New Project
 export const createProject = async (req, res) => {
-  const { name, description, ownerId } = req.body;
-  if (!name || !ownerId) {
+  const { name, description } = req.body;
+  const ownerId = req?.user?.id;
+
+  if (!name) {
     return res.status(400).json({
       success: false,
-      message: "Project name and ownerId are required",
+      message: "Project name is required",
     });
   }
 
@@ -44,7 +46,7 @@ export const createProject = async (req, res) => {
 
 //Get All Projects
 export const getAllProjects = async (req, res) => {
-  const { ownerId } = req.query;
+  const ownerId = req?.user?.id;
 
   if (!ownerId || !mongoose.Types.ObjectId.isValid(ownerId)) {
     return res.status(400).json({
@@ -68,8 +70,7 @@ export const getAllProjects = async (req, res) => {
 //Get Single Project
 export const getProjectById = async (req, res) => {
   const { id } = req.params;
-  const { ownerId } = req.query;
-
+  const ownerId = req?.user?.id;
   if (
     !mongoose.Types.ObjectId.isValid(id) ||
     !ownerId ||
@@ -104,7 +105,8 @@ export const getProjectById = async (req, res) => {
 // Update Project By Id
 export const updateProject = async (req, res) => {
   const { id } = req.params;
-  const { ownerId, name, description, status } = req.body;
+  const { name, description, status } = req.body;
+  const ownerId = req?.user?.id;
 
   if (
     !mongoose.Types.ObjectId.isValid(id) ||
@@ -153,8 +155,8 @@ export const updateProject = async (req, res) => {
 // Delete Project By Id
 export const deleteProject = async (req, res) => {
   const { id } = req.params;
-  const { ownerId } = req.query;
-
+  const ownerId = req?.user?.id;
+  
   if (
     !mongoose.Types.ObjectId.isValid(id) ||
     !ownerId ||

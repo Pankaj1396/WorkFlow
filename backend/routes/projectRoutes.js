@@ -7,10 +7,14 @@ import {
   updateProject,
   deleteProject,
 } from "../controllers/projectController.js";
-import { createTask, getProjectAllTasks } from "../controllers/taskController.js";
+import {
+  createTask,
+  getProjectAllTasks,
+} from "../controllers/taskController.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
-
+router.use(protect);
 router.post("/", createProject);
 router.get("/", getAllProjects);
 router.get("/:id", getProjectById);
