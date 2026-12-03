@@ -45,7 +45,7 @@ export const createProject = async (req, res) => {
 //Get All Projects
 export const getAllProjects = async (req, res) => {
   const { ownerId } = req.query;
-  
+
   if (!ownerId || !mongoose.Types.ObjectId.isValid(ownerId)) {
     return res.status(400).json({
       success: false,
