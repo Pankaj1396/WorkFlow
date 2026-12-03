@@ -6,6 +6,8 @@ import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import PlaceholderPage from "./pages/PlaceholderPage.jsx";
+import Projects from "./pages/Projects.jsx";
+import Tasks from "./pages/Tasks.jsx";
 
 function App() {
   return (
@@ -20,8 +22,8 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<DashboardLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/projects" element={<PlaceholderPage />} />
-              <Route path="/tasks" element={<PlaceholderPage />} />
+              <Route path="/projects" element={<Projects />} />
+              <Route path="/tasks" element={<Tasks />} />
               <Route path="/team" element={<PlaceholderPage />} />
               <Route path="/settings" element={<PlaceholderPage />} />
             </Route>
