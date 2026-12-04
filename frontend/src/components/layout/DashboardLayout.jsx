@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { Outlet } from "react-router-dom";
 
 import Sidebar from "./Sidebar.jsx";
-import TopBar from "./Topbar.jsx";
+import Topbar from "./Topbar.jsx";
 
 const DashboardLayout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -52,8 +52,8 @@ const DashboardLayout = () => {
 
       {/* Main Content */}
       <div className="min-w-0 lg:ml-64">
-        {/* TopBar */}
-        <TopBar onMenuClick={() => setMobileMenuOpen(true)} />
+        {/* Topbar */}
+        <Topbar onMenuClick={() => setMobileMenuOpen(true)} />
 
         {/* Page Content */}
         <main className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
