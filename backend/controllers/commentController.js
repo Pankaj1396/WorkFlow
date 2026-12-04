@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Comment from "../models/Comment.js";
 import Task from "../models/Task.js";
 import Project from "../models/Project.js";
+import createNotification from "../utils/createNotification.js";
 
 // Check whether the logged-in user can access this project
 const findAccessibleProject = async (projectId, userId) => {
@@ -105,6 +106,24 @@ export const addTaskComment = async (req, res) => {
     user: req.user.id,
     text: text.trim(),
   });
+
+  const recipients = [task.createdBy?.toString(), task.assignedTo?.toString()];
+
+  const uniqueRecipients = [...new Set(recipients.filter(Boolean))];
+
+  await Promise.all(
+    uniqueRecipients.map((recipient) =>
+      createNotification({
+        recipient,
+        sender: req.user.id,
+        type: "new_comment",
+        title: "New task comment",
+        message: `A new comment was added to "${task.title}".`,
+        project: project._id,
+        task: task._id,
+      }),
+    ),
+  );
 
   await comment.populate("user", "name email profileImage");
 

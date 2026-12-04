@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useNavigate } from "react-router-dom";
+import NotificationBell from "../notifications/NotificationBell.jsx";
 
 const Topbar = () => {
   const { user, logout } = useAuth();
@@ -43,7 +44,7 @@ const Topbar = () => {
             <p className="text-xs text-gray-500">{user?.email}</p>
           </div>
         </div>
-
+        <NotificationBell />
         <button
           onClick={handleLogout}
           className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-red-50 hover:text-red-600"

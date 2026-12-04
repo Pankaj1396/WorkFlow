@@ -1,113 +1,156 @@
-import { FolderKanban, ListTodo, CheckCircle2, Clock3 } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  FolderKanban,
+  CheckSquare,
+  Clock,
+  AlertTriangle,
+  RefreshCw,
+} from "lucide-react";
 
-import StatCard from "../components/dashboard/StatCard.jsx";
-import ProjectCard from "../components/dashboard/ProjectCard.jsx";
-import RecentTasks from "../components/dashboard/RecentTasks.jsx";
-import { useAuth } from "../context/AuthContext.jsx";
-
-const projects = [
-  {
-    id: 1,
-    name: "WorkFlow",
-    description: "Project and task management application.",
-    status: "Active",
-    progress: 65,
-    members: 4,
-  },
-  {
-    id: 2,
-    name: "Portfolio Website",
-    description: "Personal developer portfolio.",
-    status: "Active",
-    progress: 40,
-    members: 2,
-  },
-  {
-    id: 3,
-    name: "E-commerce App",
-    description: "Online shopping application.",
-    status: "Completed",
-    progress: 100,
-    members: 3,
-  },
-];
+import { getDashboardStats } from "../api/dashboardApi";
+import StatCard from "../components/dashboard/StatCard";
+import TaskStatusChart from "../components/dashboard/TaskStatusChart";
+import TaskPriorityChart from "../components/dashboard/TaskPriorityChart";
+import RecentTasks from "../components/dashboard/RecentTasks";
 
 const Dashboard = () => {
-  const { user } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadDashboard = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getDashboardStats();
+      setStats(response.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load dashboard data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDashboard();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-64 items-center justify-center text-sm text-gray-500">
+        Loading dashboard...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 p-5">
+        <p className="text-sm text-red-700">{error}</p>
+
+        <button
+          type="button"
+          onClick={loadDashboard}
+          className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (!stats) return null;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      {/* Welcome section */}
-      <section>
-        <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-          Good to see you, {user?.name?.split(" ")[0] || "there"}!
-        </h1>
+    <div className="space-y-6">
+      {/* Page heading */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
 
-        <p className="mt-2 text-sm text-gray-500">
-          Here's an overview of your workspace and projects.
-        </p>
-      </section>
+          <p className="mt-1 text-sm text-gray-500">
+            Here's an overview of your projects and tasks.
+          </p>
+        </div>
 
-      {/* Statistics */}
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <button
+          type="button"
+          onClick={loadDashboard}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+        >
+          <RefreshCw size={16} />
+          Refresh
+        </button>
+      </div>
+
+      {/* Project and task statistics */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Projects"
-          value="12"
-          description="Projects in your workspace"
+          value={stats.projects.total}
+          subtitle={`${stats.projects.active} active projects`}
           icon={FolderKanban}
-          color="bg-blue-50 text-blue-600"
+          iconColor="bg-blue-50 text-blue-600"
         />
 
         <StatCard
           title="Total Tasks"
-          value="48"
-          description="Tasks across all projects"
-          icon={ListTodo}
-          color="bg-purple-50 text-purple-600"
+          value={stats.tasks.total}
+          subtitle={`${stats.tasks.completed} completed`}
+          icon={CheckSquare}
+          iconColor="bg-green-50 text-green-600"
         />
 
         <StatCard
-          title="Completed Tasks"
-          value="32"
-          description="Tasks successfully completed"
-          icon={CheckCircle2}
-          color="bg-green-50 text-green-600"
+          title="In Progress"
+          value={stats.tasks.inProgress}
+          subtitle={`${stats.tasks.todo} tasks to do`}
+          icon={Clock}
+          iconColor="bg-yellow-50 text-yellow-600"
         />
 
         <StatCard
-          title="Pending Tasks"
-          value="16"
-          description="Tasks waiting for completion"
-          icon={Clock3}
-          color="bg-orange-50 text-orange-600"
+          title="Overdue Tasks"
+          value={stats.tasks.overdue}
+          subtitle="Tasks requiring attention"
+          icon={AlertTriangle}
+          iconColor="bg-red-50 text-red-600"
         />
-      </section>
+      </div>
 
-      {/* Projects */}
-      <section>
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-gray-900">Recent Projects</h2>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Track the progress of your projects.
-            </p>
-          </div>
-
-          <span className="text-sm font-medium text-blue-600">Sample data</span>
+      {/* Project overview */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-gray-200 bg-white p-4">
+          <p className="text-sm text-gray-500">Active Projects</p>
+          <p className="mt-2 text-2xl font-bold text-blue-600">
+            {stats.projects.active}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {projects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
+        <div className="rounded-xl border border-gray-200 bg-white p-4">
+          <p className="text-sm text-gray-500">Completed Projects</p>
+          <p className="mt-2 text-2xl font-bold text-green-600">
+            {stats.projects.completed}
+          </p>
         </div>
-      </section>
+
+        <div className="rounded-xl border border-gray-200 bg-white p-4">
+          <p className="text-sm text-gray-500">Archived Projects</p>
+          <p className="mt-2 text-2xl font-bold text-gray-600">
+            {stats.projects.archived}
+          </p>
+        </div>
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <TaskStatusChart data={stats.taskStatus} />
+        <TaskPriorityChart data={stats.taskPriority} />
+      </div>
 
       {/* Recent tasks */}
-      <section>
-        <RecentTasks />
-      </section>
+      <RecentTasks tasks={stats.recentTasks} />
     </div>
   );
 };

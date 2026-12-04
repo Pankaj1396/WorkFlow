@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import User from "../models/User.js";
 const Task = (await import("../models/Task.js")).default;
+import createNotification from "../utils/createNotification.js";
 
 // Get project and verify that the logged-in user owns it
 const findOwnedProject = async (projectId, ownerId) => {
@@ -99,6 +100,15 @@ export const addProjectMember = async (req, res) => {
 
     project.members.push(member._id);
     await project.save();
+
+    await createNotification({
+      recipient: member._id,
+      sender: req.user.id,
+      type: "project_added",
+      title: "Added to a project",
+      message: `You were added to ${project.name}.`,
+      project: project._id,
+    });
 
     return res.status(200).json({
       success: true,

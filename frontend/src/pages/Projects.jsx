@@ -11,9 +11,14 @@ import {
 import ProjectCard from "../components/projects/ProjectCard.jsx";
 import ProjectModal from "../components/projects/ProjectModal.jsx";
 import DeleteProjectModal from "../components/projects/DeleteProjectModal.jsx";
+import { getProjectsPaginated } from "../api/projectApi.js";
+import Pagination from "../components/common/Pagination.jsx";
 
 const Projects = () => {
   const [projects, setProjects] = useState([]);
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -26,14 +31,39 @@ const Projects = () => {
   const [projectToDelete, setProjectToDelete] = useState(null);
 
   // Fetch projects from backend
+  // const fetchProjects = async () => {
+  //   try {
+  //     setLoading(true);
+  //     setError("");
+
+  //     const response = await getAllProjects();
+
+  //     setProjects(response.data || []);
+  //   } catch (err) {
+  //     setError(err.response?.data?.message || "Failed to load projects.");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+  // useEffect(() => {
+  //   fetchProjects();
+  // }, []);
+
   const fetchProjects = async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await getAllProjects();
+      const response = await getProjectsPaginated({
+        search,
+        status,
+        page,
+        limit: 6,
+      });
 
-      setProjects(response.data || []);
+      setProjects(response.data);
+      setPagination(response.pagination);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load projects.");
     } finally {
@@ -43,7 +73,7 @@ const Projects = () => {
 
   useEffect(() => {
     fetchProjects();
-  }, []);
+  }, [search, status, page]);
 
   // Search projects by name or description
   const filteredProjects = useMemo(() => {
@@ -147,7 +177,7 @@ const Projects = () => {
       </div>
 
       {/* Search */}
-      <div className="relative max-w-md">
+      <div className="relative max-w-md flex space-x-2">
         <Search
           size={19}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -156,10 +186,27 @@ const Projects = () => {
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search projects..."
           className="w-full rounded-lg border border-gray-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-blue-500"
         />
+
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-gray-300 px-4 py-2"
+        >
+          <option value="">All Statuses</option>
+          <option value="active">Active</option>
+          <option value="completed">Completed</option>
+          <option value="archived">Archived</option>
+        </select>
       </div>
 
       {/* Error message */}
@@ -225,6 +272,7 @@ const Projects = () => {
               />
             ))}
           </div>
+          <Pagination pagination={pagination} onPageChange={setPage} />
         </>
       )}
 

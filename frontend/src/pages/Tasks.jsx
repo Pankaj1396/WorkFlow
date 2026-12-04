@@ -14,6 +14,8 @@ import TaskCard from "../components/tasks/TaskCard.jsx";
 import TaskModal from "../components/tasks/TaskModal.jsx";
 import DeleteTaskModal from "../components/tasks/DeleteTaskModal.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { getProjectTasksPaginated } from "../api/taskApi.js";
+import Pagination from "../components/common/Pagination.jsx";
 
 const Tasks = () => {
   const { user } = useAuth();
@@ -32,11 +34,16 @@ const Tasks = () => {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [taskToDelete, setTaskToDelete] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [status, setStatus] = useState("");
+  const [priority, setPriority] = useState("");
+
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
 
   // Load projects for the project selector
   useEffect(() => {
@@ -64,43 +71,75 @@ const Tasks = () => {
   }, []);
 
   // Load tasks whenever the selected project changes
-  useEffect(() => {
+  // useEffect(() => {
+  //   if (!selectedProjectId) {
+  //     setTasks([]);
+  //     return;
+  //   }
+
+  //   let isCurrentRequest = true;
+
+  //   const fetchTasks = async () => {
+  //     try {
+  //       setLoadingTasks(true);
+  //       setError("");
+  //       setTasks([]);
+
+  //       const response = await getProjectAllTasks(selectedProjectId);
+
+  //       if (isCurrentRequest) {
+  //         setTasks(response.data || []);
+  //       }
+  //     } catch (err) {
+  //       if (isCurrentRequest) {
+  //         setError(err.response?.data?.message || "Failed to load tasks.");
+  //       }
+  //     } finally {
+  //       if (isCurrentRequest) {
+  //         setLoadingTasks(false);
+  //       }
+  //     }
+  //   };
+
+  //   fetchTasks();
+
+  //   // Prevent an older request from updating a newly selected project
+  //   return () => {
+  //     isCurrentRequest = false;
+  //   };
+  // }, [selectedProjectId, refreshKey]);
+
+  const fetchTasks = async () => {
     if (!selectedProjectId) {
       setTasks([]);
+      setPagination(null);
       return;
     }
 
-    let isCurrentRequest = true;
+    try {
+      setLoading(true);
+      setError("");
 
-    const fetchTasks = async () => {
-      try {
-        setLoadingTasks(true);
-        setError("");
-        setTasks([]);
+      const response = await getProjectTasksPaginated(selectedProjectId, {
+        search,
+        status,
+        priority,
+        page,
+        limit: 5,
+      });
 
-        const response = await getProjectAllTasks(selectedProjectId);
+      setTasks(response.data);
+      setPagination(response.pagination);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load tasks.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-        if (isCurrentRequest) {
-          setTasks(response.data || []);
-        }
-      } catch (err) {
-        if (isCurrentRequest) {
-          setError(err.response?.data?.message || "Failed to load tasks.");
-        }
-      } finally {
-        if (isCurrentRequest) {
-          setLoadingTasks(false);
-        }
-      }
-    };
-
+  useEffect(() => {
     fetchTasks();
-
-    // Prevent an older request from updating a newly selected project
-    return () => {
-      isCurrentRequest = false;
-    };
-  }, [selectedProjectId, refreshKey]);
+  }, [selectedProjectId, search, status, priority, page, refreshKey]);
 
   // Search and status filtering
   const filteredTasks = useMemo(() => {
@@ -278,13 +317,29 @@ const Tasks = () => {
 
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
               className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500"
             >
               <option value="all">All Statuses</option>
               <option value="todo">To Do</option>
               <option value="in-progress">In Progress</option>
               <option value="completed">Completed</option>
+            </select>
+            <select
+              value={priority}
+              onChange={(e) => {
+                setPriority(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500"
+            >
+              <option value="">All Priorities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
             </select>
           </div>
 
@@ -311,7 +366,7 @@ const Tasks = () => {
           </div>
 
           {/* Task list */}
-          {loadingTasks ? (
+          {loading ? (
             <div className="py-20 text-center">
               <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600" />
 
@@ -346,15 +401,20 @@ const Tasks = () => {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {filteredTasks.map((task) => (
-                <TaskCard
-                  key={task._id}
-                  task={task}
-                  onEdit={handleEditClick}
-                  onDelete={setTaskToDelete}
-                />
-              ))}
+            <div className="space-y-1">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {filteredTasks.map((task) => (
+                  <TaskCard
+                    key={task._id}
+                    task={task}
+                    onEdit={handleEditClick}
+                    onDelete={setTaskToDelete}
+                  />
+                ))}
+              </div>
+              <div className="flex justify-end">
+                <Pagination pagination={pagination} onPageChange={setPage} />
+              </div>
             </div>
           )}
         </>

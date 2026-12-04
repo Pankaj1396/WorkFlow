@@ -1,46 +1,62 @@
+import { useState } from "react";
+import { X } from "lucide-react";
 import { Outlet } from "react-router-dom";
-import Sidebar from "./Sidebar.jsx";
-import Topbar from "./Topbar.jsx";
-import { NavLink } from "react-router-dom";
+
+import Sidebar from "./Sidebar";
+import TopBar from "./TopBar";
 
 const DashboardLayout = () => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false);
+  };
+
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {/* Desktop sidebar */}
-      <div className="hidden md:flex">
-        <Sidebar />
-      </div>
+    <div className="min-h-screen bg-gray-50">
+      {/* Desktop Sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-gray-200 bg-white lg:block">
+        <Sidebar onNavigate={closeMobileMenu} />
+      </aside>
 
-      {/* Main content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar />
+      {/* Mobile Sidebar */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          {/* Overlay */}
+          <button
+            type="button"
+            aria-label="Close navigation"
+            onClick={closeMobileMenu}
+            className="absolute inset-0 bg-black/40"
+          />
 
-        {/* Mobile navigation */}
-        <div className="flex gap-2 overflow-x-auto border-b border-gray-200 bg-white px-3 py-3 md:hidden">
-          {[
-            ["Dashboard", "/dashboard"],
-            ["Projects", "/projects"],
-            ["My Tasks", "/tasks"],
-            ["Team", "/team"],
-            ["Settings", "/settings"],
-          ].map(([name, path]) => (
-            <NavLink
-              key={path}
-              to={path}
-              className={({ isActive }) =>
-                `shrink-0 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "bg-gray-100 text-gray-600"
-                }`
-              }
-            >
-              {name}
-            </NavLink>
-          ))}
+          {/* Sidebar panel */}
+          <aside className="relative h-full w-72 max-w-[85vw] bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-gray-200 p-4">
+              <span className="text-lg font-bold text-gray-900">WorkFlow</span>
+
+              <button
+                type="button"
+                onClick={closeMobileMenu}
+                aria-label="Close navigation"
+                className="rounded-lg p-2 hover:bg-gray-100"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <Sidebar onNavigate={closeMobileMenu} />
+          </aside>
         </div>
+      )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+      {/* Main Content */}
+      <div className="min-w-0 lg:ml-64">
+        {/* TopBar */}
+        <TopBar onMenuClick={() => setMobileMenuOpen(true)} />
+
+        {/* Page Content */}
+        <main className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

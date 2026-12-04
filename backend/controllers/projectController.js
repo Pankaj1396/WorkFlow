@@ -46,25 +46,64 @@ export const createProject = async (req, res) => {
 
 //Get All Projects
 export const getAllProjects = async (req, res) => {
-  const ownerId = req?.user?.id;
+  try {
+    const ownerId = req.user.id;
 
-  if (!ownerId || !mongoose.Types.ObjectId.isValid(ownerId)) {
-    return res.status(400).json({
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(
+      50,
+      Math.max(1, parseInt(req.query.limit, 10) || 50),
+    );
+    const skip = (page - 1) * limit;
+
+    const { search = "", status = "" } = req.query;
+
+    const filter = { owner: ownerId };
+
+    if (search.trim()) {
+      const escapedSearch = search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      filter.$or = [
+        { name: { $regex: escapedSearch, $options: "i" } },
+        { description: { $regex: escapedSearch, $options: "i" } },
+      ];
+    }
+
+    if (status && ["active", "completed", "archived"].includes(status)) {
+      filter.status = status;
+    }
+
+    const [projects, total] = await Promise.all([
+      Project.find(filter)
+        .populate("owner", "name email")
+        .populate("members", "name email")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      Project.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: projects,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    console.error("Get projects error:", error);
+
+    return res.status(500).json({
       success: false,
-      message: "A valid ownerId is required",
+      message: "Failed to fetch projects.",
     });
   }
-
-  const projects = await Project.find({ owner: ownerId })
-    .populate("owner", "name email")
-    .populate("members", "name email")
-    .sort({ createdAt: -1 });
-
-  res.status(200).json({
-    success: true,
-    count: projects.length,
-    data: projects,
-  });
 };
 
 //Get Single Project
@@ -156,7 +195,7 @@ export const updateProject = async (req, res) => {
 export const deleteProject = async (req, res) => {
   const { id } = req.params;
   const ownerId = req?.user?.id;
-  
+
   if (
     !mongoose.Types.ObjectId.isValid(id) ||
     !ownerId ||

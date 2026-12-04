@@ -30,3 +30,10 @@ export const deleteTaskById = async (taskId) => {
   const response = await api.delete(`/tasks/${taskId}`);
   return response.data;
 };
+
+export const getProjectTasksPaginated = async (projectId, params = {}) => {
+  const response = await api.get(`/projects/${projectId}/tasks`, {
+    params,
+  });
+  return response.data;
+};

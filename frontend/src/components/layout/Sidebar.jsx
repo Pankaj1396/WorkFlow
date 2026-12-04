@@ -36,7 +36,7 @@ const navigation = [
   },
 ];
 
-const Sidebar = () => {
+const Sidebar = ({ onNavigate = () => {} }) => {
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-gray-200 bg-white">
       {/* Logo */}
@@ -58,11 +58,11 @@ const Sidebar = () => {
 
         {navigation.map((item) => {
           const Icon = item.icon;
-
           return (
             <NavLink
               key={item.name}
               to={item.path}
+              onClick={onNavigate}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition ${
                   isActive
