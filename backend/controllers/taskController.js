@@ -120,7 +120,7 @@ export const getProjectAllTasks = async (req, res) => {
 
     const project = await Project.findOne({
       _id: projectId,
-      owner: ownerId,
+      $or: [{ owner: ownerId }, { members: ownerId }],
     });
 
     if (!project) {
@@ -208,10 +208,10 @@ export const getTaskById = async (req, res) => {
     .populate("assignedTo", "name email")
     .populate("createdBy", "name email");
 
-  if (!task || task.project.owner.toString() !== ownerId) {
-    return res.status(404).json({
+  if (!isProjectMember(task.project, ownerId)) {
+    return res.status(403).json({
       success: false,
-      message: "Task not found",
+      message: "Not authorized to access this task.",
     });
   }
 

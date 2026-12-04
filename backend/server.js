@@ -36,6 +36,12 @@ app.use("/api/projects", memberRoutes);
 app.use("/api", commentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL,
+    credentials: true,
+  })
+);
 
 // Start application
 const startServer = async () => {

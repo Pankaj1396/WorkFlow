@@ -58,7 +58,9 @@ export const getAllProjects = async (req, res) => {
 
     const { search = "", status = "" } = req.query;
 
-    const filter = { owner: ownerId };
+    const filter = {
+      $or: [{ owner: ownerId }, { members: ownerId }],
+    };
 
     if (search.trim()) {
       const escapedSearch = search
@@ -123,7 +125,7 @@ export const getProjectById = async (req, res) => {
 
   const project = await Project.findOne({
     _id: id,
-    owner: ownerId,
+    $or: [{ owner: ownerId }, { members: ownerId }],
   })
     .populate("owner", "name email")
     .populate("members", "name email");
