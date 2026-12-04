@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import TaskForm from "./TaskForm.jsx";
+import TaskComments from "./TaskComments.jsx";
 
 const TaskModal = ({
   isOpen,
@@ -8,6 +9,7 @@ const TaskModal = ({
   onClose,
   onSubmit,
   submitting,
+  currentUserId,
 }) => {
   if (!isOpen) return null;
 
@@ -54,6 +56,16 @@ const TaskModal = ({
           onCancel={onClose}
           submitting={submitting}
         />
+
+        {task?._id && (
+          <div className="mt-6 border-t border-gray-200 pt-5">
+            <TaskComments
+              taskId={task._id}
+              currentUserId={currentUserId}
+              projectOwnerId={project?.owner?._id || project?.owner}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

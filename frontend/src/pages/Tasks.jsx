@@ -13,8 +13,11 @@ import {
 import TaskCard from "../components/tasks/TaskCard.jsx";
 import TaskModal from "../components/tasks/TaskModal.jsx";
 import DeleteTaskModal from "../components/tasks/DeleteTaskModal.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 
 const Tasks = () => {
+  const { user } = useAuth();
+
   const [projects, setProjects] = useState([]);
   const [selectedProjectId, setSelectedProjectId] = useState("");
 
@@ -132,21 +135,16 @@ const Tasks = () => {
 
   // Create or update task
   const handleSubmit = async (formData) => {
-    console.log("check1", submitting);
-
     try {
       setSubmitting(true);
       setError("");
-      console.log("check2", submitting);
+
       if (selectedTask) {
-        console.log("check3", submitting);
         await updateTaskById(selectedTask._id, formData);
       } else {
-        console.log("check4", submitting);
         await createTask(selectedProjectId, formData);
       }
 
-      console.log("check5", submitting);
       setIsModalOpen(false);
       setSelectedTask(null);
 
@@ -154,10 +152,8 @@ const Tasks = () => {
       setRefreshKey((prev) => prev + 1);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to save task.");
-      console.log("check6", submitting);
     } finally {
       setSubmitting(false);
-      console.log("check7", submitting);
     }
   };
 
@@ -377,6 +373,7 @@ const Tasks = () => {
         }}
         onSubmit={handleSubmit}
         submitting={submitting}
+        currentUserId={user?._id}
       />
 
       {/* Delete confirmation */}
