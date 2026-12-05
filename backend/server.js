@@ -14,6 +14,7 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 
 // Load environment variables
 dotenv.config();
+console.log("CLIENT_URL:", process.env.CLIENT_URL);
 
 // Initialize Express
 const app = express();
@@ -22,6 +23,7 @@ const app = express();
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
+    credentials: true,
   }),
 );
 
@@ -36,17 +38,10 @@ app.use("/api/projects", memberRoutes);
 app.use("/api", commentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/dashboard", dashboardRoutes);
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL,
-    credentials: true,
-  })
-);
 
 // Start application
 const startServer = async () => {
   try {
-    // Connect database first
     await connectDB();
 
     const PORT = process.env.PORT || 5000;
