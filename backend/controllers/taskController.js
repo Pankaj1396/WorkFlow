@@ -239,10 +239,10 @@ export const updateTaskById = async (req, res) => {
   const previousStatus = task.status;
   const previousAssignee = task.assignedTo?.toString() || null;
 
-  if (!task || task.project.owner.toString() !== ownerId) {
-    return res.status(404).json({
+  if (!task || !task.project || !isProjectMember(task.project, ownerId)) {
+    return res.status(403).json({
       success: false,
-      message: "Task not found",
+      message: "You are not authorized to update this task.",
     });
   }
 
@@ -346,10 +346,10 @@ export const deleteTaskById = async (req, res) => {
 
   const task = await Task.findById(id).populate("project");
 
-  if (!task || task.project.owner.toString() !== ownerId) {
-    return res.status(404).json({
+  if (!task || !task.project || !isProjectMember(task.project, ownerId)) {
+    return res.status(403).json({
       success: false,
-      message: "Task not found",
+      message: "You are not authorized to update this task.",
     });
   }
 
