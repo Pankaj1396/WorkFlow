@@ -1,42 +1,59 @@
+
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
 export const protect = async (req, res, next) => {
-  let token;
+  try {
+    let token;
 
-  // Read token from Authorization header
-  const authHeader = req.headers.authorization;
+    if (
+      req.headers.authorization &&
+      req.headers.authorization.startsWith("Bearer ")
+    ) {
+      token = req.headers.authorization.split(" ")[1];
+    }
 
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    token = authHeader.split(" ")[1];
-  }
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Not authorized. No token provided.",
+      });
+    }
 
-  if (!token) {
-    return res.status(401).json({
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const user = await User.findById(decoded.id).select("-password");
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "User no longer exists.",
+      });
+    }
+
+    req.user = user;
+
+    next();
+  } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      return res.status(401).json({
+        success: false,
+        message: "Session expired. Please login again.",
+        code: "TOKEN_EXPIRED",
+      });
+    }
+
+    if (error.name === "JsonWebTokenError") {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication token.",
+      });
+    }
+
+    return res.status(500).json({
       success: false,
-      message: "Not authorized. Please log in.",
+      message: "Authentication failed.",
     });
   }
-
-  // Verify token signature and expiration
-  const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-  // Find user associated with token
-  const user = await User.findById(decoded.id).select("_id name email");
-
-  if (!user) {
-    return res.status(401).json({
-      success: false,
-      message: "User no longer exists",
-    });
-  }
-
-  // Attach authenticated user to request
-  req.user = {
-    id: user._id.toString(),
-    name: user.name,
-    email: user.email,
-  };
-
-  next();
 };
+ 

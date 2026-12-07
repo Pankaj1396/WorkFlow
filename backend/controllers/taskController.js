@@ -7,15 +7,16 @@ import createNotification from "../utils/createNotification.js";
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
-//Check project ownership
-const findOwnedProject = async (projectId, ownerId) => {
+// Check whether the user owns or belongs to a project
+const findOwnedProject = async (projectId, userId) => {
   return Project.findOne({
     _id: projectId,
-    owner: ownerId,
+    $or: [{ owner: userId }, { members: userId }],
   });
 };
 
-const isProjectMember = async (project, userId) => {
+// Check project membership
+const isProjectMember = (project, userId) => {
   const isOwner = project.owner?.toString() === userId?.toString();
 
   const isMember = project.members.some(
@@ -95,8 +96,16 @@ export const createTask = async (req, res) => {
       message: `You were assigned to "${task.title}".`,
       project: task.project,
       task: task._id,
+      io: req.app.get("io"),
     });
   }
+
+  const io = req.app.get("io");
+
+  io.to(`project:${projectId}`).emit("task:created", {
+    projectId,
+    taskId: task._id.toString(),
+  });
 
   return res.status(201).json({
     success: true,
@@ -208,6 +217,13 @@ export const getTaskById = async (req, res) => {
     .populate("assignedTo", "name email")
     .populate("createdBy", "name email");
 
+  if (!task || !task.project) {
+    return res.status(404).json({
+      success: false,
+      message: "Task not found.",
+    });
+  }
+
   if (!isProjectMember(task.project, ownerId)) {
     return res.status(403).json({
       success: false,
@@ -236,8 +252,6 @@ export const updateTaskById = async (req, res) => {
   }
 
   const task = await Task.findById(id).populate("project");
-  const previousStatus = task.status;
-  const previousAssignee = task.assignedTo?.toString() || null;
 
   if (!task || !task.project || !isProjectMember(task.project, ownerId)) {
     return res.status(403).json({
@@ -245,6 +259,9 @@ export const updateTaskById = async (req, res) => {
       message: "You are not authorized to update this task.",
     });
   }
+
+  const previousStatus = task.status;
+  const previousAssignee = task.assignedTo?.toString() || null;
 
   const updates = {};
 
@@ -299,6 +316,7 @@ export const updateTaskById = async (req, res) => {
       message: `You were assigned to "${task.title}".`,
       project: task.project,
       task: task._id,
+      io: req.app.get("io"),
     });
   }
 
@@ -320,10 +338,18 @@ export const updateTaskById = async (req, res) => {
           message: `"${task.title}" status changed to ${task.status}.`,
           project: task.project,
           task: task._id,
+          io: req.app.get("io"),
         }),
       ),
     );
   }
+
+  const io = req.app.get("io");
+
+  io.to(`project:${task.project._id}`).emit("task:updated", {
+    projectId: task.project._id.toString(),
+    taskId: task._id.toString(),
+  });
 
   return res.status(200).json({
     success: true,
@@ -354,6 +380,13 @@ export const deleteTaskById = async (req, res) => {
   }
 
   await task.deleteOne();
+
+  const io = req.app.get("io");
+
+  io.to(`project:${task.project._id}`).emit("task:deleted", {
+    projectId: task.project._id.toString(),
+    taskId: task._id.toString(),
+  });
 
   return res.status(200).json({
     success: true,

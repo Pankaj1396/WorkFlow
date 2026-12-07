@@ -1,15 +1,12 @@
-import {
-  FolderKanban,
-  Pencil,
-  Trash2,
-  CalendarDays,
-} from 'lucide-react';
+import { FolderKanban, Pencil, Trash2, CalendarDays } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const ProjectCard = ({ project, onEdit, onDelete }) => {
+  const navigate = useNavigate();
   const statusStyles = {
-    active: 'bg-green-50 text-green-700',
-    completed: 'bg-blue-50 text-blue-700',
-    archived: 'bg-gray-100 text-gray-600',
+    active: "bg-green-50 text-green-700",
+    completed: "bg-blue-50 text-blue-700",
+    archived: "bg-gray-100 text-gray-600",
   };
 
   return (
@@ -33,16 +30,21 @@ const ProjectCard = ({ project, onEdit, onDelete }) => {
       </h3>
 
       <p className="mt-2 min-h-10 text-sm leading-5 text-gray-500">
-        {project.description || 'No description provided.'}
+        {project.description || "No description provided."}
       </p>
 
       <div className="mt-5 flex items-center gap-2 text-xs text-gray-500">
         <CalendarDays size={15} />
-        Created{' '}
-        {new Date(project.createdAt).toLocaleDateString()}
+        Created {new Date(project.createdAt).toLocaleDateString()}
       </div>
 
       <div className="mt-5 flex justify-end gap-2 border-t border-gray-100 pt-4">
+        <button
+          onClick={() => navigate(`/projects/${project._id}`)}
+          className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700"
+        >
+          View Project
+        </button>
         <button
           onClick={() => onEdit(project)}
           className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"

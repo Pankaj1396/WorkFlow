@@ -16,6 +16,7 @@ import {
   markAllNotificationsRead,
   deleteNotification,
 } from "../../api/notificationApi.js";
+import { useSocket } from "../../context/SocketContext.jsx";
 
 const getNotificationIcon = (type) => {
   switch (type) {
@@ -44,6 +45,7 @@ const formatDate = (date) => {
 };
 
 const NotificationBell = () => {
+  const { socket } = useSocket();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -69,6 +71,33 @@ const NotificationBell = () => {
   useEffect(() => {
     loadNotifications();
   }, []);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewNotification = (notification) => {
+      if (!notification?._id) return;
+
+      setNotifications((previous) => {
+        // Prevent duplicate notifications
+        if (previous.some((item) => item._id === notification._id)) {
+          return previous;
+        }
+
+        return [notification, ...previous];
+      });
+
+      if (!notification.isRead) {
+        setUnreadCount((previous) => previous + 1);
+      }
+    };
+
+    socket.on("notification:new", handleNewNotification);
+
+    return () => {
+      socket.off("notification:new", handleNewNotification);
+    };
+  }, [socket]);
 
   const handleMarkRead = async (notification) => {
     if (notification.isRead) return;

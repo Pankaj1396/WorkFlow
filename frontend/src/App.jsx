@@ -9,6 +9,7 @@ import PlaceholderPage from "./pages/PlaceholderPage.jsx";
 import Projects from "./pages/Projects.jsx";
 import Tasks from "./pages/Tasks.jsx";
 import Team from "./pages/Team";
+import ProjectDetails from "./pages/ProjectDetails.jsx";
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/team" element={<Team />} />
               <Route path="/settings" element={<PlaceholderPage />} />
+              <Route path="/projects/:projectId" element={<ProjectDetails />} />
             </Route>
           </Route>
 

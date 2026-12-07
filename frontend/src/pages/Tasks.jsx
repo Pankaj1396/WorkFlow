@@ -16,10 +16,11 @@ import DeleteTaskModal from "../components/tasks/DeleteTaskModal.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getProjectTasksPaginated } from "../api/taskApi.js";
 import Pagination from "../components/common/Pagination.jsx";
+import { useSocket } from "../context/SocketContext.jsx";
 
 const Tasks = () => {
   const { user } = useAuth();
-
+  const { socket } = useSocket();
   const [projects, setProjects] = useState([]);
   const [selectedProjectId, setSelectedProjectId] = useState("");
 
@@ -140,6 +141,62 @@ const Tasks = () => {
   useEffect(() => {
     fetchTasks();
   }, [selectedProjectId, search, status, priority, page, refreshKey]);
+
+  // Listen for real-time task updates
+  useEffect(() => {
+    if (!socket || !selectedProjectId) return;
+
+    // Refresh tasks when an event belongs to the selected project
+    const handleTaskChange = (data) => {
+      if (data?.projectId === selectedProjectId) {
+        console.log("Real-time task update received:", data);
+
+        setRefreshKey((prev) => prev + 1);
+      }
+    };
+
+    // Join project room
+    const joinProjectRoom = () => {
+      socket.emit(
+        "project:join",
+        { projectId: selectedProjectId },
+        (response) => {
+          if (response?.success) {
+            console.log("Joined project room:", selectedProjectId);
+          } else {
+            console.error("Failed to join project room:", response?.message);
+          }
+        },
+      );
+    };
+
+    // Listen for task events
+    socket.on("task:created", handleTaskChange);
+    socket.on("task:updated", handleTaskChange);
+    socket.on("task:deleted", handleTaskChange);
+
+    // Join immediately if connected
+    if (socket.connected) {
+      joinProjectRoom();
+    }
+
+    // Rejoin after reconnection
+    socket.on("connect", joinProjectRoom);
+
+    // Cleanup
+    return () => {
+      socket.off("task:created", handleTaskChange);
+      socket.off("task:updated", handleTaskChange);
+      socket.off("task:deleted", handleTaskChange);
+      socket.off("connect", joinProjectRoom);
+
+      if (socket.connected) {
+        socket.emit("project:leave", {
+          projectId: selectedProjectId,
+        });
+      }
+    };
+  }, [socket, selectedProjectId]);
 
   // Search and status filtering
   const filteredTasks = useMemo(() => {

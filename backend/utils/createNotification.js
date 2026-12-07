@@ -8,13 +8,14 @@ const createNotification = async ({
   message,
   project = null,
   task = null,
+  io = null,
 }) => {
   try {
     if (!recipient || recipient.toString() === sender?.toString()) {
       return null;
     }
 
-    return await Notification.create({
+    const notification = await Notification.create({
       recipient,
       sender,
       type,
@@ -23,6 +24,16 @@ const createNotification = async ({
       project,
       task,
     });
+
+    // Send real-time notification to the recipient
+    if (io) {
+      io.to(`user:${recipient.toString()}`).emit(
+        "notification:new",
+        notification,
+      );
+    }
+
+    return notification;
   } catch (error) {
     // Notification failure must not break the main operation
     console.error("Notification creation failed:", error.message);

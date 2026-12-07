@@ -1,11 +1,10 @@
-
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
 const projectSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Project name is required'],
+      required: [true, "Project name is required"],
       trim: true,
       maxlength: 100,
     },
@@ -14,33 +13,33 @@ const projectSchema = new mongoose.Schema(
       type: String,
       trim: true,
       maxlength: 1000,
-      default: '',
+      default: "",
     },
 
     owner: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
     },
 
     members: [
       {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
+        ref: "User",
       },
     ],
 
     status: {
       type: String,
-      enum: ['active', 'completed', 'archived'],
-      default: 'active',
+      enum: ["active", "completed", "archived"],
+      default: "active",
     },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-const Project = mongoose.model('Project', projectSchema);
+const Project = mongoose.model("Project", projectSchema);
 
 export default Project;

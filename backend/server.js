@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import http from "http";
+import { Server } from "socket.io";
 
 import connectDB from "./config/db.js";
 import healthRoutes from "./routes/healthRoutes.js";
@@ -11,13 +13,29 @@ import memberRoutes from "./routes/memberRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import { socketAuth } from "./middleware/socketAuth.js";
+import { registerSocketHandlers } from "./sockets/socketHandlers.js";
 
 // Load environment variables
 dotenv.config();
-console.log("CLIENT_URL:", process.env.CLIENT_URL);
 
 // Initialize Express
 const app = express();
+
+// Create HTTP server
+const httpServer = http.createServer(app);
+
+// Initialize Socket.IO
+const io = new Server(httpServer, {
+  cors: {
+    origin: process.env.CLIENT_URL,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    credentials: true,
+  },
+});
+
+// Make Socket.IO available to Express controllers
+app.set("io", io);
 
 // Middleware
 app.use(
@@ -39,6 +57,13 @@ app.use("/api", commentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 
+app.set("io", io);
+// Socket authentication middleware
+io.use(socketAuth);
+
+// Register Socket.IO event handlers
+registerSocketHandlers(io);
+
 // Start application
 const startServer = async () => {
   try {
@@ -46,8 +71,9 @@ const startServer = async () => {
 
     const PORT = process.env.PORT || 5000;
 
-    app.listen(PORT, () => {
+    httpServer.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
+      console.log("Socket.IO server initialized");
     });
   } catch (error) {
     console.error("Server startup failed:", error.message);
@@ -56,3 +82,5 @@ const startServer = async () => {
 };
 
 startServer();
+
+export { io };
