@@ -1,9 +1,9 @@
-import { LogOut } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useNavigate } from "react-router-dom";
 import NotificationBell from "../notifications/NotificationBell.jsx";
 
-const Topbar = () => {
+const Topbar = ({ setMobileMenuOpen }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -24,7 +24,15 @@ const Topbar = () => {
 
   return (
     <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 sm:px-8">
-      <div>
+      <div className="flex space-x-2 items-center">
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(true);
+          }}
+        >
+          <Menu size={20} color="blue" className="lg:hidden cursor-pointer" />
+        </button>
         <h2 className="text-lg font-semibold text-gray-800">Workspace</h2>
         <p className="hidden text-xs text-gray-500 sm:block">
           Manage your work efficiently

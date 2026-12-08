@@ -39,7 +39,7 @@ const DashboardLayout = () => {
                 type="button"
                 onClick={closeMobileMenu}
                 aria-label="Close navigation"
-                className="rounded-lg p-2 hover:bg-gray-100"
+                className="rounded-lg p-2 hover:bg-gray-100 cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -53,7 +53,7 @@ const DashboardLayout = () => {
       {/* Main Content */}
       <div className="min-w-0 lg:ml-64">
         {/* Topbar */}
-        <Topbar onMenuClick={() => setMobileMenuOpen(true)} />
+        <Topbar setMobileMenuOpen={setMobileMenuOpen} />
 
         {/* Page Content */}
         <main className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
